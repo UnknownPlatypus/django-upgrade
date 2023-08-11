@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import warnings
+from collections.abc import Container
 from typing import TYPE_CHECKING, Literal, cast
 from weakref import WeakKeyDictionary
 
@@ -140,3 +141,21 @@ def is_passing_comparison(
         if state.settings.target_version > min_version:
             return "fail"
     return None
+
+
+def is_name_attr(
+    node: ast.AST,
+    imports: dict[str, set[str]],
+    mods: tuple[str, ...],
+    names: Container[str],
+) -> bool:
+    return (
+        isinstance(node, ast.Name)
+        and node.id in names
+        and any(node.id in imports[mod] for mod in mods)
+    ) or (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in mods
+        and node.attr in names
+    )

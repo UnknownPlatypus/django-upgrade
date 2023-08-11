@@ -17,6 +17,10 @@ OP = "OP"
 PHYSICAL_NEWLINE = "NL"
 STRING = "STRING"
 
+
+BRACES = {"(": ")", "[": "]", "{": "}"}
+OPENING, CLOSING = frozenset(BRACES), frozenset(BRACES.values())
+
 # Basic functions
 
 
@@ -92,6 +96,39 @@ def find_last_token(
     return i - 1
 
 
+def reverse_consume_non_semantic_elements(tokens: list[Token], i: int) -> int:
+    """
+    Rewind past any non-semantic tokens to bind preceding
+    non-semantic tokens (PHYSICAL_NEWLINE, COMMENTS, ..) with a chunk of lines.
+    """
+    while tokens[i - 1].name in NON_CODING_TOKENS:
+        i -= 1
+    return i
+
+
+def find_first_token_at_line(
+    tokens: list[Token],
+    i: int,
+    *,
+    line: int,
+) -> int:
+    """
+    Find the first token corresponding to the given line number.
+    """
+    while tokens[i].line is None or tokens[i].line < line:
+        i += 1
+    return i
+
+
+def find_last_token_at_line(tokens: list[Token], i: int, *, line: int) -> int:
+    """
+    Find the last token corresponding to the given line number.
+    """
+    while tokens[i].line is None or tokens[i].line <= line:
+        i += 1
+    return i - 1
+
+
 def extract_indent(tokens: list[Token], i: int) -> tuple[int, str]:
     """
     If the previous token is an indent, return its position and the
@@ -118,9 +155,6 @@ def alone_on_line(tokens: list[Token], start_idx: int, end_idx: int) -> bool:
 
 
 # More complex mini-parsers
-
-BRACES = {"(": ")", "[": "]", "{": "}"}
-OPENING, CLOSING = frozenset(BRACES), frozenset(BRACES.values())
 
 
 def parse_call_args(
