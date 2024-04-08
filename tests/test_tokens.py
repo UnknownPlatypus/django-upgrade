@@ -6,7 +6,10 @@ import pytest
 from tokenize_rt import Token, src_to_tokens, tokens_to_src
 
 from django_upgrade.tokens import (
+    OP,
+    delete_argument,
     erase_def,
+    find,
     find_call_arg,
     find_first_token,
     parse_call_args,
@@ -294,3 +297,26 @@ class TestUpdateImportNames:
             name_map={"b": "", "c": ""},
             after="from a import d",
         )
+
+
+@pytest.mark.parametrize(
+    "before, delete_idx, after",
+    (
+        ("call(ids=1, test=2)", 0, "call(test=2)"),
+        ("call(ids=1, test=2)", 1, "call(ids=1)"),
+        ("call(ids=1, \ntest=2)", 1, "call(ids=1)"),
+        ("call(\nids=1, \ntest=2)", 1, "call(\nids=1)"),
+        (
+            "call(\n \nids= 1 \n   \n,\n  \ntest = 2\n\n )",
+            0,
+            "call(\n  \ntest = 2\n\n )",
+        ),
+    ),
+)
+def test_delete_arguments(before, delete_idx, after):
+    tokens, mod = tokenize_and_parse(before)
+    j = find(tokens, 0, name=OP, src="(")
+    func_args, _ = parse_call_args(tokens, j)
+    delete_argument(delete_idx, tokens, func_args)
+
+    assert tokens_to_src(tokens) == after

@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import defaultdict
+from typing import Sequence
 from typing import cast
 
 from tokenize_rt import NON_CODING_TOKENS, UNIMPORTANT_WS, Token, tokens_to_src
@@ -110,13 +111,6 @@ def find_last_token(
     return i - 1
 
 
-def reverse_consume_non_semantic_elements(tokens: list[Token], i: int) -> int:
-    """Rewind past any non-semantic tokens (PHYSICAL_NEWLINE, COMMENTS, ...)"""
-    while tokens[i - 1].name in NON_CODING_TOKENS:
-        i -= 1
-    return i
-
-
 def find_first_token_at_line(
     tokens: list[Token],
     i: int,
@@ -128,6 +122,13 @@ def find_first_token_at_line(
     """
     while tokens[i].line is None or tokens[i].line < line:
         i += 1
+    return i
+
+
+def reverse_consume_non_semantic_elements(tokens: list[Token], i: int) -> int:
+    """Rewind past any non-semantic tokens (PHYSICAL_NEWLINE, COMMENTS, ...)"""
+    while tokens[i - 1].name in NON_CODING_TOKENS:
+        i -= 1
     return i
 
 
@@ -863,3 +864,19 @@ def update_import_modules(
     for module, names in reversed(imports_to_add.items()):
         joined_names = ", ".join(sorted(names))
         insert(tokens, j, new_src=f"{indent}from {module} import {joined_names}\n")
+
+
+def delete_argument(
+    i: int,
+    tokens: list[Token],
+    func_args: Sequence[tuple[int, int]],
+) -> None:
+    if i == 0:
+        # delete leading whitespace before next token
+        end_idx, _ = func_args[i + 1]
+        while tokens[end_idx].name == "UNIMPORTANT_WS":
+            end_idx += 1
+
+        del tokens[func_args[i][0] : end_idx]
+    else:
+        del tokens[func_args[i - 1][1] : func_args[i][1]]
