@@ -54,12 +54,17 @@ def visit_Call(
         and isinstance(node.args[1].elts[0], (ast.List, ast.Tuple))
         and isinstance(node.args[0], (ast.Constant, ast.List, ast.Tuple))
     ):
-        yield ast_start_offset(node), partial(
-            update_parametrize_call,
-            pytest_argnames=node.args[0],
-            pytest_argvalues=node.args[1],
-            ids_node_idx=len(node.args) + node.keywords.index(ids_node),
-            ids_values=[cast(ast.Constant, el).value for el in ids_node.value.elts],
+        yield (
+            ast_start_offset(node),
+            partial(
+                update_parametrize_call,
+                pytest_argnames=node.args[0],
+                pytest_argvalues=node.args[1],
+                ids_node_idx=len(node.args) + node.keywords.index(ids_node),
+                ids_values=[
+                    str(cast(ast.Constant, el).value) for el in ids_node.value.elts
+                ],
+            ),
         )
 
 
@@ -78,7 +83,7 @@ def update_parametrize_call(
     delete_argument(ids_node_idx, tokens, func_args)
 
     nb_argnames = len(
-        pytest_argnames.value.split(",")
+        str(pytest_argnames.value).split(",")
         if isinstance(pytest_argnames, ast.Constant)
         else pytest_argnames.elts
     )
