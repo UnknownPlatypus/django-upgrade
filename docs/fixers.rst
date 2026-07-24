@@ -129,6 +129,32 @@ For example, some always-false conditions triggering decorator removals:
     -class Example2Tests(TestCase):
     -    ...
 
+Enumeration types with ``.choices_factory``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Name:** ``choices_factory``
+
+Rewrites ``models.TextChoices`` / ``models.IntegerChoices`` base classes to the equivalent classes from the module configured with ``choices-factory-module`` in pyproject.toml, adding the import if necessary.
+The fixer does nothing when the option is not configured.
+
+.. code-block:: toml
+
+    [tool.django-upgrade]
+    choices-factory-module = "hellowatt.models.choices"
+
+The configured module is expected to define ``TextChoices`` and ``IntegerChoices`` subclasses exposing a ``choices_factory`` classmethod, so that fields can receive a callable ``choices`` and migrations serialize a reference to it instead of inlining the enumeration values.
+
+.. code-block:: diff
+
+    +from hellowatt.models.choices import TextChoices
+     from django.db import models
+
+    -class Suit(models.TextChoices):
+    +class Suit(TextChoices):
+         HEARTS = "hearts"
+
+When this option is configured, the :ref:`model_field_choices <model_field_choices>` fixer renames ``.choices`` to ``.choices_factory`` in model field ``choices`` parameters instead of removing it.
+
 ``datetime.fromisoformat``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -547,6 +573,14 @@ This change is possible because the ``choices`` parameter now accepts enumeratio
      class Card(models.Model):
     -    suit = models.IntegerField(choices=Suit.choices, default=Suit.DEFAULT)
     +    suit = models.IntegerField(choices=Suit, default=Suit.DEFAULT)
+
+When ``choices-factory-module`` is configured in pyproject.toml (see the ``choices_factory`` fixer), ``.choices`` is instead renamed to ``.choices_factory``, for any value (not only classes defined in the same file), so migrations serialize a reference to the callable rather than inlining the enumeration values.
+
+.. code-block:: diff
+
+     class Card(models.Model):
+    -    suit = models.IntegerField(choices=Suit.choices, default=Suit.DEFAULT)
+    +    suit = models.IntegerField(choices=Suit.choices_factory, default=Suit.DEFAULT)
 
 .. _format_html:
 
