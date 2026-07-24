@@ -1,6 +1,10 @@
 """
 Drop `.choices` for model field `choices` parameters:
 https://docs.djangoproject.com/en/5.0/releases/5.0/#forms
+
+When `choices-factory-module` is configured in pyproject.toml, rename
+`.choices` to `.choices_factory` instead, so migrations serialize a reference
+to the callable rather than inlining the enumeration values.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from tokenize_rt import Offset, Token
 
 from django_upgrade.ast import ast_start_offset
 from django_upgrade.data import Fixer, State, TokenFunc
-from django_upgrade.tokens import OP, find_last_token, reverse_find
+from django_upgrade.tokens import OP, find_last_token, replace, reverse_find
 
 fixer = Fixer(
     __name__,
@@ -103,14 +107,32 @@ def visit_Call(
     node: ast.Call,
     parents: tuple[ast.AST, ...],
 ) -> Iterable[tuple[Offset, TokenFunc]]:
-    if (
+    if not (
         (
             isinstance(node.func, ast.Attribute)
             and isinstance(node.func.value, ast.Name)
             and node.func.attr.endswith("Field")
         )
         or (isinstance(node.func, ast.Name) and node.func.id.endswith("Field"))
-    ) and any(
+    ):
+        return
+
+    if state.settings.choices_factory_module is not None:
+        # Rename `.choices` to `.choices_factory` instead of removing it. All
+        # enumeration types are assumed to subclass the classes from the
+        # configured module (rewritten by the `choices_factory` fixer), so the
+        # locally-defined check does not apply.
+        for kw in node.keywords:
+            if (
+                kw.arg == "choices"
+                and isinstance(kw.value, ast.Attribute)
+                and kw.value.attr == "choices"
+            ):
+                yield (
+                    ast_start_offset(kw.value),
+                    partial(rename_choices_factory, node=kw.value),
+                )
+    elif any(
         kw.arg == "choices"
         and isinstance(kw.value, ast.Attribute)
         and (target_node := kw.value).attr == "choices"
@@ -131,3 +153,8 @@ def remove_choices(tokens: list[Token], i: int, node: ast.Attribute) -> None:
     j = find_last_token(tokens, i, node=node)
     i = reverse_find(tokens, j, name=OP, src=".")
     del tokens[i : j + 1]
+
+
+def rename_choices_factory(tokens: list[Token], i: int, node: ast.Attribute) -> None:
+    j = find_last_token(tokens, i, node=node)
+    replace(tokens, j, src="choices_factory")

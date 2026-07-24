@@ -97,6 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         only_fixers=set(args.only) if args.only else None,
         skip_fixers=set(args.skip) if args.skip else None,
         compat_imports=get_compat_imports(config),
+        choices_factory_module=get_choices_factory_module(config),
     )
 
     ret = 0
@@ -231,6 +232,22 @@ def get_compat_imports(config: dict[str, Any]) -> dict[str, dict[str, str]]:
         result.setdefault(old_module, {})[name] = new_module
 
     return result
+
+
+def get_choices_factory_module(config: dict[str, Any]) -> str | None:
+    if not config:
+        return None
+
+    raw = config.get("tool", {}).get("django-upgrade", {}).get("choices-factory-module")
+    if raw is None:
+        return None
+
+    if not isinstance(raw, str) or "." not in raw:
+        raise SystemExit(
+            f"django-upgrade: invalid choices-factory-module {raw!r}:"
+            " must be a dotted module path"
+        )
+    return raw
 
 
 def fix_file(
