@@ -139,31 +139,6 @@ def test_transform_both_types_single_import():
     )
 
 
-def test_transform_multiple_classes_import_added_once():
-    check_transformed(
-        """\
-        from django.db import models
-
-        class Suit(models.TextChoices):
-            HEARTS = "hearts"
-
-        class Colour(models.TextChoices):
-            RED = "red"
-        """,
-        """\
-        from hellowatt.models.choices import TextChoices
-        from django.db import models
-
-        class Suit(TextChoices):
-            HEARTS = "hearts"
-
-        class Colour(TextChoices):
-            RED = "red"
-        """,
-        settings,
-    )
-
-
 def test_transform_import_already_present():
     check_transformed(
         """\

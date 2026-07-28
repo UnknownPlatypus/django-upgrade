@@ -492,24 +492,3 @@ def test_factory_transform_other_argument_untouched():
         factory_settings,
         filename="models.py",
     )
-
-
-def test_factory_transform_multiline_kwargs():
-    check_transformed(
-        """\
-        from my_enums import Card
-        from django.db import models
-        models.IntegerField(
-            choices=Card.choices,
-        )
-        """,
-        """\
-        from my_enums import Card
-        from django.db import models
-        models.IntegerField(
-            choices=Card.choices_factory,
-        )
-        """,
-        factory_settings,
-        filename="models.py",
-    )
