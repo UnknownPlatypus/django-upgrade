@@ -416,6 +416,19 @@ def test_factory_untransformed_not_field_call():
     )
 
 
+def test_factory_untransformed_non_models_namespace():
+    # Serializer and form fields don't accept a callable `choices`.
+    check_noop(
+        """\
+        from my_enums import Card
+        from rest_framework import serializers
+        serializers.ChoiceField(choices=Card.choices)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
 def test_factory_untransformed_not_attribute():
     check_noop(
         """\

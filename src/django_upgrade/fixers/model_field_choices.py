@@ -118,6 +118,12 @@ def visit_Call(
         return
 
     if state.settings.choices_factory_module is not None:
+        if isinstance(node.func, ast.Attribute) and not (
+            isinstance(node.func.value, ast.Name) and node.func.value.id == "models"
+        ):
+            # Only model fields accept a callable `choices`,
+            # and models files often also define serializers or forms.
+            return
         # All enumeration types are assumed to expose `choices_factory`,
         # since the `choices_factory` fixer rewrites their base classes.
         for kw in node.keywords:

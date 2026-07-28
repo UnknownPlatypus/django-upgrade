@@ -575,6 +575,7 @@ This change is possible because the ``choices`` parameter now accepts enumeratio
     +    suit = models.IntegerField(choices=Suit, default=Suit.DEFAULT)
 
 When ``choices-factory-module`` is configured in pyproject.toml (see the ``choices_factory`` fixer), ``.choices`` is instead renamed to ``.choices_factory``, for any value (not only classes defined in the same file), so migrations serialize a reference to the callable rather than inlining the enumeration values.
+Dotted field calls are only rewritten under the ``models`` namespace, since models files often also define serializer or form fields, which don't accept a callable ``choices``.
 
 .. code-block:: diff
 
