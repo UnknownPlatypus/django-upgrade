@@ -135,7 +135,7 @@ Enumeration types with ``.choices_factory``
 **Name:** ``choices_factory``
 
 Rewrites ``models.TextChoices`` / ``models.IntegerChoices`` base classes to the equivalent classes from the module configured with ``choices-factory-module`` in pyproject.toml, adding the import if necessary.
-The fixer does nothing when the option is not configured.
+The fixer does nothing when the option is not configured, and skips migration files to avoid making frozen migrations depend on current code.
 
 .. code-block:: toml
 

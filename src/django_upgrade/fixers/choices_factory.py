@@ -25,7 +25,11 @@ from django_upgrade.tokens import OP, extract_indent, find, insert
 fixer = Fixer(
     __name__,
     min_version=(0, 0),
-    condition=lambda state: state.settings.choices_factory_module is not None,
+    # Skip migrations to avoid making frozen files depend on current code.
+    condition=lambda state: (
+        state.settings.choices_factory_module is not None
+        and not state.looks_like_migrations_file
+    ),
 )
 
 CHOICES_NAMES = frozenset(("TextChoices", "IntegerChoices"))
