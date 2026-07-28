@@ -26,6 +26,19 @@ def test_untransformed_no_configured_module():
     )
 
 
+def test_untransformed_in_migration_file():
+    check_noop(
+        """\
+        from django.db import models
+
+        class Suit(models.TextChoices):
+            HEARTS = "hearts"
+        """,
+        settings,
+        filename="example/core/migrations/0001_initial.py",
+    )
+
+
 def test_untransformed_models_not_from_django_db():
     check_noop(
         """\
