@@ -358,3 +358,137 @@ def test_transform_external_package():
         settings,
         filename="models.py",
     )
+
+
+factory_settings = Settings(
+    target_version=(5, 0),
+    choices_factory_module="hellowatt.models.choices",
+)
+
+
+def test_factory_untransformed_below_django_5_0():
+    check_noop(
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(choices=Card.choices)
+        """,
+        Settings(
+            target_version=(4, 2),
+            choices_factory_module="hellowatt.models.choices",
+        ),
+        filename="models.py",
+    )
+
+
+def test_factory_untransformed_not_models_file():
+    check_noop(
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(choices=Card.choices)
+        """,
+        factory_settings,
+        filename="example.py",
+    )
+
+
+def test_factory_untransformed_wrong_argument():
+    check_noop(
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(default=Card.choices)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_untransformed_not_field_call():
+    check_noop(
+        """\
+        from my_enums import Card
+        forms.Select(choices=Card.choices)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_untransformed_not_attribute():
+    check_noop(
+        """\
+        from my_enums import CHOICES
+        from django.db import models
+        models.CharField(choices=CHOICES)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_transform_imported_enum():
+    check_transformed(
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(choices=Card.choices)
+        """,
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(choices=Card.choices_factory)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_transform_bare_field_name():
+    check_transformed(
+        """\
+        from my_enums import Card
+        CharField(choices=Card.choices)
+        """,
+        """\
+        from my_enums import Card
+        CharField(choices=Card.choices_factory)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_transform_dotted_reference():
+    check_transformed(
+        """\
+        import enums
+        from django.db import models
+        models.IntegerField(choices=enums.Card.choices)
+        """,
+        """\
+        import enums
+        from django.db import models
+        models.IntegerField(choices=enums.Card.choices_factory)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_transform_other_argument_untouched():
+    check_transformed(
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(default=Card.choices[0], choices=Card.choices)
+        """,
+        """\
+        from my_enums import Card
+        from django.db import models
+        models.CharField(default=Card.choices[0], choices=Card.choices_factory)
+        """,
+        factory_settings,
+        filename="models.py",
+    )

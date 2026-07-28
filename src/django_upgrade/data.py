@@ -18,6 +18,7 @@ class Settings:
         "target_version",
         "enabled_fixers",
         "compat_imports",
+        "choices_factory_module",
     )
 
     def __init__(
@@ -26,9 +27,11 @@ class Settings:
         only_fixers: set[str] | None = None,
         skip_fixers: set[str] | None = None,
         compat_imports: dict[str, dict[str, str]] | None = None,
+        choices_factory_module: str | None = None,
     ) -> None:
         self.target_version = target_version
         self.compat_imports = compat_imports or {}
+        self.choices_factory_module = choices_factory_module
         self.enabled_fixers = {
             name
             for name in FIXERS
