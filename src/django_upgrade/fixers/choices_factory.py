@@ -1,7 +1,7 @@
 """
-Rewrite `models.TextChoices` / `models.IntegerChoices` base classes to the
-equivalent classes from the module configured with `choices-factory-module`
-in pyproject.toml, adding the import if necessary.
+Rewrite `models.TextChoices` / `models.IntegerChoices` base classes,
+to classes from the `choices-factory-module` configured in pyproject.toml,
+adding the import if necessary.
 """
 
 from __future__ import annotations

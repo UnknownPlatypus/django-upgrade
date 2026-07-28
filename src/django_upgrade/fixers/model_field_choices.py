@@ -2,9 +2,9 @@
 Drop `.choices` for model field `choices` parameters:
 https://docs.djangoproject.com/en/5.0/releases/5.0/#forms
 
-When `choices-factory-module` is configured in pyproject.toml, rename
-`.choices` to `.choices_factory` instead, so migrations serialize a reference
-to the callable rather than inlining the enumeration values.
+When `choices-factory-module` is configured in pyproject.toml,
+rename `.choices` to `.choices_factory` instead,
+so migrations serialize a reference instead of inlining the values.
 """
 
 from __future__ import annotations
@@ -118,10 +118,8 @@ def visit_Call(
         return
 
     if state.settings.choices_factory_module is not None:
-        # Rename `.choices` to `.choices_factory` instead of removing it. All
-        # enumeration types are assumed to subclass the classes from the
-        # configured module (rewritten by the `choices_factory` fixer), so the
-        # locally-defined check does not apply.
+        # All enumeration types are assumed to expose `choices_factory`,
+        # since the `choices_factory` fixer rewrites their base classes.
         for kw in node.keywords:
             if (
                 kw.arg == "choices"
