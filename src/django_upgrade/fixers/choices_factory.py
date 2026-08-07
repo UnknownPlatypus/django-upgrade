@@ -87,19 +87,30 @@ def get_details(state: State, module: ast.AST) -> Details:
                     alias.name for alias in node.names if alias.asname is None
                 )
 
-    used_names = {
-        base.attr
-        for node in ast.walk(module)
-        if isinstance(node, ast.ClassDef)
-        for base in node.bases
-        if _is_models_choices_base(base)
-    }
+    # `nested_imported_names` are the same names imported outside the module scope,
+    # typically in an `if TYPE_CHECKING:` block. They are not runtime bindings, so a
+    # top level import is still needed, but they are the same objects, not a collision.
+    nested_imported_names: set[str] = set()
+    used_names: set[str] = set()
+    for sub_node in ast.walk(module):
+        if isinstance(sub_node, ast.ClassDef):
+            used_names.update(
+                base.attr for base in sub_node.bases if _is_models_choices_base(base)
+            )
+        elif (
+            isinstance(sub_node, ast.ImportFrom)
+            and sub_node.module == state.settings.choices_factory_module
+            and is_rewritable_import_from(sub_node)
+        ):
+            nested_imported_names.update(
+                alias.name for alias in sub_node.names if alias.asname is None
+            )
 
     module_names = get_module_names(module)
     for name in used_names:
         if name in imported_names:
             details.rewritable_names.add(name)
-        elif name not in module_names:
+        elif name not in module_names or name in nested_imported_names:
             details.rewritable_names.add(name)
             details.insert_names.add(name)
 
@@ -115,7 +126,10 @@ def visit_ClassDef(
 ) -> Iterable[tuple[Offset, TokenFunc]]:
     if (
         any(_is_models_choices_base(base) for base in node.bases)
-        and "models" in state.from_imports["django.db"]
+        and (
+            "models" in state.from_imports["django.db"]
+            or "models" in state.from_imports["django.contrib.gis.db"]
+        )
         and (details := get_details(state, parents[0])).first_import_node is not None
     ):
         for base in node.bases:

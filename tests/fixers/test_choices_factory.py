@@ -89,6 +89,54 @@ def test_untransformed_name_collision():
     )
 
 
+def test_transform_gis_models_module():
+    check_transformed(
+        """\
+        from django.contrib.gis.db import models
+
+        class Suit(models.TextChoices):
+            HEARTS = "hearts"
+        """,
+        """\
+        from hellowatt.models.choices import TextChoices
+        from django.contrib.gis.db import models
+
+        class Suit(TextChoices):
+            HEARTS = "hearts"
+        """,
+        settings,
+    )
+
+
+def test_transform_import_only_under_type_checking():
+    check_transformed(
+        """\
+        from typing import TYPE_CHECKING
+
+        from django.db import models
+
+        if TYPE_CHECKING:
+            from hellowatt.models.choices import TextChoices
+
+        class Suit(models.TextChoices):
+            HEARTS = "hearts"
+        """,
+        """\
+        from hellowatt.models.choices import TextChoices
+        from typing import TYPE_CHECKING
+
+        from django.db import models
+
+        if TYPE_CHECKING:
+            from hellowatt.models.choices import TextChoices
+
+        class Suit(TextChoices):
+            HEARTS = "hearts"
+        """,
+        settings,
+    )
+
+
 def test_transform_text_choices():
     check_transformed(
         """\

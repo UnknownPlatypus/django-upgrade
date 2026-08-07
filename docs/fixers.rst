@@ -135,7 +135,9 @@ Enumeration types with ``.choices_factory``
 **Name:** ``choices_factory``
 
 Rewrites ``models.TextChoices`` / ``models.IntegerChoices`` base classes to the equivalent classes from the module configured with ``choices-factory-module`` in pyproject.toml, adding the import if necessary.
+``models`` may come from ``django.db`` or ``django.contrib.gis.db``.
 The fixer does nothing when the option is not configured, and skips migration files to avoid making frozen migrations depend on current code.
+It also does nothing when the target name is already taken in the module, except when it is bound by an import of the same name from the configured module, such as one under ``if TYPE_CHECKING:``, which is left in place while the runtime import is added.
 
 .. code-block:: toml
 
@@ -561,6 +563,7 @@ Model field enumeration type ``.choices``
 
 Drop ``.choices`` for model field ``choices`` parameters, where the value is a class defined in the same file.
 This change is possible because the ``choices`` parameter now accepts enumeration types directly.
+Enumeration types are detected under both the ``django.db`` and ``django.contrib.gis.db`` ``models`` namespaces.
 
 .. code-block:: diff
 

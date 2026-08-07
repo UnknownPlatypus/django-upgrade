@@ -238,6 +238,29 @@ def test_transform_from_enums_module():
     )
 
 
+def test_transform_gis_models_module():
+    check_transformed(
+        """\
+        from django.contrib.gis.db import models
+
+        class Suit(models.IntegerChoices):
+            HEARTS = 1
+
+        models.CharField(choices=Suit.choices)
+        """,
+        """\
+        from django.contrib.gis.db import models
+
+        class Suit(models.IntegerChoices):
+            HEARTS = 1
+
+        models.CharField(choices=Suit)
+        """,
+        settings,
+        filename="models.py",
+    )
+
+
 def test_transform_choices_module_reference_fails():
     # This shouldn't transform because enums.Card is not defined in this file
     check_noop(

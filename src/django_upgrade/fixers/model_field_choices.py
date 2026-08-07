@@ -92,7 +92,13 @@ def _is_django_choices_type(
         and node.attr in DJANGO_CHOICES_TYPES
         and isinstance(node.value, ast.Name)
         and (
-            (node.value.id == "models" and node.value.id in from_imports["django.db"])
+            (
+                node.value.id == "models"
+                and (
+                    node.value.id in from_imports["django.db"]
+                    or node.value.id in from_imports["django.contrib.gis.db"]
+                )
+            )
             or (
                 node.value.id == "enums"
                 and node.value.id in from_imports["django.db.models"]
