@@ -629,7 +629,7 @@ def reorder_call_kwargs(
             Token(CODE, src=", ".join(arg_strs[idx] for idx in ordered_kwargs_idx))
         ]
 
-    elif (tokens[func_args[-1][0]].line - tokens[func_args[0][1]].line) == 0 and (
+    elif (node.args or node.keywords)[0].lineno == node.keywords[-1].end_lineno and (
         tokens[close_idx].line - tokens[open_idx].line
     ) == 2:
         # Case 2: Call is on multiple lines but every arguments are on the same line.
@@ -726,6 +726,25 @@ def reorder_call_kwargs(
                     arg_strs.append(arg_str(tokens, start, end))
             else:
                 arg_strs.append(arg_str(tokens, start, end))
+
+        # `parse_call_args` doesn't count a trailing comment as an argument,
+        # so capture the last argument's comment separately.
+        last_end = func_kwargs[-1][1]
+        if (
+            last_end < tail_start_idx
+            and (
+                comment_idx := find_until(
+                    tokens, last_end, end=tail_start_idx, name=COMMENT
+                )
+            )
+            and tokens[comment_idx].line == tokens[last_end].line
+        ):
+            comment_start_idx = reverse_consume(
+                tokens, comment_idx, name=UNIMPORTANT_WS
+            )
+            comment_strs[-1] = tokens_to_src(
+                tokens[comment_start_idx : comment_idx + 1]
+            )
 
         # 3.5 Add ordered arguments.
         tokens[start_idx:tail_start_idx] = [
