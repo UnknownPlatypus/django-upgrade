@@ -464,6 +464,35 @@ def test_factory_untransformed_not_attribute():
     )
 
 
+def test_factory_untransformed_snake_case_name():
+    check_noop(
+        """\
+        from my_choices import get_choices
+        from django.db import models
+        models.CharField(choices=get_choices)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
+def test_factory_transform_camel_case_name():
+    check_transformed(
+        """\
+        from my_enums import PartnerAPI
+        from django.db import models
+        models.CharField(choices=PartnerAPI)
+        """,
+        """\
+        from my_enums import PartnerAPI
+        from django.db import models
+        models.CharField(choices=PartnerAPI.choices_factory)
+        """,
+        factory_settings,
+        filename="models.py",
+    )
+
+
 def test_factory_transform_imported_enum():
     check_transformed(
         """\

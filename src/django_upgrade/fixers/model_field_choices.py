@@ -3,8 +3,9 @@ Drop `.choices` for model field `choices` parameters:
 https://docs.djangoproject.com/en/5.0/releases/5.0/#forms
 
 When `choices-factory-module` is configured in pyproject.toml,
-rename `.choices` to `.choices_factory` instead,
-so migrations serialize a reference instead of inlining the values.
+rename `.choices` to `.choices_factory` instead, and append `.choices_factory`
+to bare CamelCase names, so migrations serialize a reference instead of
+inlining the values.
 """
 
 from __future__ import annotations
@@ -133,15 +134,21 @@ def visit_Call(
         # All enumeration types are assumed to expose `choices_factory`,
         # since the `choices_factory` fixer rewrites their base classes.
         for kw in node.keywords:
-            if (
-                kw.arg == "choices"
-                and isinstance(kw.value, ast.Attribute)
-                and kw.value.attr == "choices"
-            ):
+            if kw.arg != "choices":
+                continue
+            if isinstance(kw.value, ast.Attribute) and kw.value.attr == "choices":
                 yield (
                     ast_start_offset(kw.value),
                     partial(rename_choices_factory, node=kw.value),
                 )
+            # CamelCase tells enumeration types, even imported ones,
+            # from UPPER_CASE constant lists and snake_case callables.
+            elif (
+                isinstance(kw.value, ast.Name)
+                and kw.value.id[0].isupper()
+                and not kw.value.id.isupper()
+            ):
+                yield ast_start_offset(kw.value), append_choices_factory
     elif any(
         kw.arg == "choices"
         and isinstance(kw.value, ast.Attribute)
@@ -168,3 +175,7 @@ def remove_choices(tokens: list[Token], i: int, node: ast.Attribute) -> None:
 def rename_choices_factory(tokens: list[Token], i: int, node: ast.Attribute) -> None:
     j = find_last_token(tokens, i, node=node)
     replace(tokens, j, src="choices_factory")
+
+
+def append_choices_factory(tokens: list[Token], i: int) -> None:
+    replace(tokens, i, src=f"{tokens[i].src}.choices_factory")
