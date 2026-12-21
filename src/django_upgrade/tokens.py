@@ -19,10 +19,6 @@ OP = "OP"
 PHYSICAL_NEWLINE = "NL"
 STRING = "STRING"
 
-
-BRACES = {"(": ")", "[": "]", "{": "}"}
-OPENING, CLOSING = frozenset(BRACES), frozenset(BRACES.values())
-
 # Basic functions
 
 
@@ -159,6 +155,9 @@ def alone_on_line(tokens: list[Token], start_idx: int, end_idx: int) -> bool:
 
 # More complex mini-parsers
 
+BRACES = {"(": ")", "[": "]", "{": "}"}
+OPENING, CLOSING = frozenset(BRACES), frozenset(BRACES.values())
+
 
 def parse_call_args(
     tokens: list[Token],
@@ -195,6 +194,10 @@ def parse_call_args(
         i += 1
 
     return args, i
+
+
+def arg_str(tokens: list[Token], start: int, end: int) -> str:
+    return tokens_to_src(tokens[start:end]).strip()  # type: ignore[no-any-return]
 
 
 CALL_ARGUMENT_PREFIX_TOKENS = frozenset(
@@ -253,10 +256,6 @@ def remove_call_arg(tokens: list[Token], start_idx: int, end_idx: int) -> None:
                     end_idx += 1
 
     del tokens[start_idx:end_idx]
-
-
-def arg_str(tokens: list[Token], start: int, end: int) -> str:
-    return tokens_to_src(tokens[start:end]).strip()  # type: ignore[no-any-return]
 
 
 def find_block_start(tokens: list[Token], i: int) -> int:

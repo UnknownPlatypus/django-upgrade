@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import sys
-
 import pytest
 
 from django_upgrade.data import Settings
@@ -362,7 +360,6 @@ def test_transform_full_models_file():
     )
 
 
-@pytest.mark.skipif(sys.version_info < (3, 11), reason="Python 3.11+")
 class TestGetChoicesFactoryModule:
     def test_no_pyproject(self, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)
