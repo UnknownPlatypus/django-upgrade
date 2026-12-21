@@ -578,6 +578,7 @@ Enumeration types are detected under both the ``django.db`` and ``django.contrib
     +    suit = models.IntegerField(choices=Suit, default=Suit.DEFAULT)
 
 When ``choices-factory-module`` is configured in pyproject.toml (see the ``choices_factory`` fixer), ``.choices`` is instead renamed to ``.choices_factory``, for any value (not only classes defined in the same file), so migrations serialize a reference to the callable rather than inlining the enumeration values.
+Bare CamelCase names, such as ``Suit``, also get ``.choices_factory`` appended, since they are assumed to be enumeration types, while UPPER_CASE constants and snake_case callables are left alone.
 Dotted field calls are only rewritten under the ``models`` namespace, since models files often also define serializer or form fields, which don't accept a callable ``choices``.
 
 .. code-block:: diff
@@ -585,6 +586,8 @@ Dotted field calls are only rewritten under the ``models`` namespace, since mode
      class Card(models.Model):
     -    suit = models.IntegerField(choices=Suit.choices, default=Suit.DEFAULT)
     +    suit = models.IntegerField(choices=Suit.choices_factory, default=Suit.DEFAULT)
+    -    rank = models.IntegerField(choices=Rank)
+    +    rank = models.IntegerField(choices=Rank.choices_factory)
 
 .. _format_html:
 
